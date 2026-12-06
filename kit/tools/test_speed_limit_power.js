@@ -4,7 +4,7 @@
  * it schedules) and subscriptions, from start-up through parked, driving, without the navigation's position, stopped
  * and parked again. Real time, about 55 s; the built app on the PC stub (kit/tools/hu-stub.js), started as with the car (no screen open).
  *
- *   python3 kit/tools/build.py speed_limit && node kit/tools/test_speed_limit_power.js [dist/speed_limit]
+ *   python3 kit/tools/build.py speed_limit_world && node kit/tools/test_speed_limit_power.js [dist/speed_limit_world]
  *
  * Fails when, at start-up, it runs before the power state arrives; when parked it schedules any timer; when driving
  * it wakes more than 3 times a second; when stopped more than once a second; or when parked again anything keeps
@@ -14,7 +14,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const stage = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'dist', 'speed_limit'));
+const stage = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'dist', 'speed_limit_world'));
 const { headUnit } = require('./hu-stub');
 
 // every timer the process schedules from here on (the test's own use the originals)

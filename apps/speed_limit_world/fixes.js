@@ -8,7 +8,7 @@
  *   fixes.remove(way)  fixes.undo()  fixes.clear()  fixes.count
  *
  * A correction belongs to an OpenStreetMap road (its way id) and a direction, not to a place in the map file: a new
- * map (a new georgia.pack) keeps them. The file is read once when the app starts and written only when a correction
+ * map (a new kw.pack) keeps them. The file is read once when the app starts and written only when a correction
  * changes (whole or not at all: the head unit loses power at every switch-off). Lookups are a Map: nothing per tick.
  */
 const fs = require('fs');

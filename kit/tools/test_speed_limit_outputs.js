@@ -2,7 +2,7 @@
 /**
  * test_speed_limit_outputs.js - the Speed Limit app's cluster-render side against a fake service (no car).
  *
- *   node kit/tools/test_speed_limit_outputs.js [dist/speed_limit]
+ *   node kit/tools/test_speed_limit_outputs.js [dist/speed_limit_world]
  *
  * Runs the app's outputs.js (from the sources with the kit beside them, as build.py lays them out; or a built
  * stage) against a socket that speaks cluster-render's
@@ -22,7 +22,7 @@ function assemble() {
     const copy = (from, to) => {
         if (fs.statSync(from).isDirectory()) { fs.mkdirSync(to); fs.readdirSync(from).forEach((f) => { if (f !== 'locales') copy(path.join(from, f), path.join(to, f)); }); } else fs.writeFileSync(to, fs.readFileSync(from));
     };
-    fs.readdirSync(path.join(root, 'apps', 'speed_limit')).filter((f) => /\.js$/.test(f)).forEach((f) => copy(path.join(root, 'apps', 'speed_limit', f), path.join(dir, f)));
+    fs.readdirSync(path.join(root, 'apps', 'speed_limit_world')).filter((f) => /\.js$/.test(f)).forEach((f) => copy(path.join(root, 'apps', 'speed_limit_world', f), path.join(dir, f)));
     copy(path.join(root, 'kit', 'runtime'), path.join(dir, 'kit'));
     return dir;
 }
@@ -70,9 +70,9 @@ const ops = (op) => got.filter((g) => g.t === 'J' && g.m.op === op).map((g) => g
 (async () => {
     if (process.platform !== 'win32') { try { fs.unlinkSync(sock); } catch (e) { /* none */ } }
     await new Promise((r) => server.listen(sock, r));
-    const out = new Outputs('speed_limit', log, settings, { cr: { path: sock, check: false } }).start();
+    const out = new Outputs('speed_limit_world', log, settings, { cr: { path: sock, check: false } }).start();
     await wait(300);
-    check(ops('hello').length === 1 && ops('hello')[0].app === 'speed_limit', 'hello as speed_limit');
+    check(ops('hello').length === 1 && ops('hello')[0].app === 'speed_limit_world', 'hello as speed_limit_world');
 
     out.update({ limit: 60, inferred: false, over: false }, Date.now());
     await wait(200);
@@ -102,7 +102,7 @@ const ops = (op) => got.filter((g) => g.t === 'J' && g.m.op === op).map((g) => g
     check(got.filter((g) => g.t === 'F').length === f0 + 2, 'over the limit: both signs drawn again');
 
     // the phone map goes (its video stalls): the sign leaves the map
-    statusText = 'layer 4 video of robertn_waze_cluster on map, content z 0: stalled - no frames\nlayer 1 image of speed_limit on map, overlay z 20: shown\n';
+    statusText = 'layer 4 video of robertn_waze_cluster on map, content z 0: stalled - no frames\nlayer 1 image of speed_limit_world on map, overlay z 20: shown\n';
     out.tick(Date.now() + 4000);
     await wait(200);
     const mref = map[0] && map[0].ref;

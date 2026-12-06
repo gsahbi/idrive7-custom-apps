@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """qrlog_decode.py (from cauliflowermossgrape/idrive7-apps kit/tools/qrlog_decode.py, MIT) - turn photos of an app's
-QR log back into the log (Speed Limit: Drive log > Show the log as QR codes, apps/speed_limit/qrlog.js).
+QR log back into the log (Speed Limit: Drive log > Show the log as QR codes, apps/speed_limit_world/qrlog.js).
 
     pip install zxing-cpp pillow
     python3 kit/tools/qrlog_decode.py photo1.jpg photo2.jpg ...   (or a folder of photos)
@@ -17,7 +17,7 @@ cars and their correction goes by itself. Besides photos it takes a log already 
 data/corrections.json (copied over SSH).
 
 A code is a text line "MGULOG2 d<n> <app> <version> <page>/<pages>" and a newline, then the page's log lines
-compressed with raw deflate and the preset dictionary <n> (apps/speed_limit/qrdict.js holds dictionary 1; d0: none). In a page, a time
+compressed with raw deflate and the preset dictionary <n> (apps/speed_limit_world/qrdict.js holds dictionary 1; d0: none). In a page, a time
 after the first is "+<seconds>" since the line before; the decoder writes hh:mm:ss again.
 """
 import os
@@ -42,7 +42,7 @@ def _readers():
         zxingcpp, Image, ImageFilter, ImageOps = z, I, F, O
 
 MAGIC = b'MGULOG2 '
-DICT1 = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'apps', 'speed_limit', 'qrdict.js')
+DICT1 = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'apps', 'speed_limit_world', 'qrdict.js')
 
 
 def dictionary(n):

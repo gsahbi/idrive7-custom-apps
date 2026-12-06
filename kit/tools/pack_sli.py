@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pack_sli.py - compile an OpenStreetMap extract into a speed-limit pack for apps/speed_limit (no map, no names).
+"""pack_sli.py - compile an OpenStreetMap extract into a speed-limit pack for apps/speed_limit_world (no map, no names).
 
     python3 kit/tools/pack_sli.py kuwait.osm.pbf -o apps/speed_limit_world/kw.pack --profile kit/regions/kw.json
 

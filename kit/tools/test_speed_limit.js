@@ -12,16 +12,16 @@
  */
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
-const { LimitPack, F, merc, unmerc, groundScale } = require(path.join(ROOT, 'apps', 'speed_limit', 'limitpack'));
-const { Matcher, limitOf, bearing, angDiff } = require(path.join(ROOT, 'apps', 'speed_limit', 'matcher'));
-const { Cameras, camText } = require(path.join(ROOT, 'apps', 'speed_limit', 'cameras'));
-const { Fixes } = require(path.join(ROOT, 'apps', 'speed_limit', 'fixes'));
-const QL = require(path.join(ROOT, 'apps', 'speed_limit', 'qrlog'));
-const QR = require(path.join(ROOT, 'apps', 'speed_limit', 'qr'));
+const { LimitPack, F, merc, unmerc, groundScale } = require(path.join(ROOT, 'apps', 'speed_limit_world', 'limitpack'));
+const { Matcher, limitOf, bearing, angDiff } = require(path.join(ROOT, 'apps', 'speed_limit_world', 'matcher'));
+const { Cameras, camText } = require(path.join(ROOT, 'apps', 'speed_limit_world', 'cameras'));
+const { Fixes } = require(path.join(ROOT, 'apps', 'speed_limit_world', 'fixes'));
+const QL = require(path.join(ROOT, 'apps', 'speed_limit_world', 'qrlog'));
+const QR = require(path.join(ROOT, 'apps', 'speed_limit_world', 'qr'));
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const file = args[0] && !args[0].startsWith('--') ? args[0] : path.join(ROOT, 'apps', 'speed_limit', 'georgia.pack');
+const file = args[0] && !args[0].startsWith('--') ? args[0] : path.join(ROOT, 'apps', 'speed_limit_world', 'kw.pack');
 const DRIVES = Number(opt('--drives', 60));
 let seed = Number(opt('--seed', 7));
 const AREA = opt('--area', 'tbilisi');
@@ -368,7 +368,7 @@ else {
 /* ---------- the QR log: codes that decode back into the log ---------- */
 console.log('\nQR log:');
 {
-    const zlib = require('zlib'), dict = require(path.join(ROOT, 'apps', 'speed_limit', 'qrdict'));
+    const zlib = require('zlib'), dict = require(path.join(ROOT, 'apps', 'speed_limit_world', 'qrdict'));
     const lines = ['-- 2026-11-22 (UTC)'];
     for (let i = 0; i < 400; i++) lines.push('12:' + String(10 + (i >> 6)).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0') + ' drive: match way ' + (59594305 + i) + ' ' + (50 + i % 5 * 10) + 'd shown 60 at 41.58993,44.94827 h' + (i % 360) + ' 42km/h nav 3m off');
     const text = lines.join('\n');

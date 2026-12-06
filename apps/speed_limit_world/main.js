@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Speed Limit - the speed limit of the road the car is on, on the cluster's map and the head-up display, from an
- * offline OpenStreetMap pack (georgia.pack, kit/tools/pack_sli.py). Read only: it subscribes to the car's position,
+ * offline OpenStreetMap pack (kw.pack: the one *.pack beside it, kit/tools/pack_sli.py with a kit/regions profile). Read only: it subscribes to the car's position,
  * speed and power state and writes nothing to any unit.
  *
  * Starts with the car (app.json "autostart": background() runs without screens). It works only while it is shown
@@ -29,9 +29,9 @@ const { Cameras, camText } = require('./cameras');
 const { Outputs, TARGETS } = require('./outputs');
 const { Fixes } = require('./fixes');
 const { unmerc } = require('./limitpack');
+const { findPack } = require('./profile');
 
-const APP_ID = 'speed_limit';
-const PACK = path.join(__dirname, 'georgia.pack');
+const APP_ID = 'speed_limit_world';
 const TICK_MS = 500;            // driving: twice a second
 const STILL_MS = 2000;          // standing still (a light, a jam): every 2 s
 const BOOT_WAIT_MS = 5000;      // at start-up, the time the power state has to arrive before the app runs without it
@@ -49,7 +49,8 @@ class Engine {
         this.matcher = null;
         this.meta = null;               // the map's META (its date, for the page), read once
         this.packError = '';
-        try { const p = LimitPack.open(PACK); this.meta = p.meta; this.log.info('map: ' + p.describe()); p.close(); } catch (e) { this.packError = String(e.message || e); this.log.error('map: ' + this.packError); }
+        this.packFile = '';
+        try { this.packFile = findPack(__dirname); const p = LimitPack.open(this.packFile); this.meta = p.meta; this.log.info('map: ' + p.describe()); p.close(); } catch (e) { this.packError = String(e.message || e); this.log.error('map: ' + this.packError); }
         this.fixes = new Fixes(path.join(bg.dataDir || '.', 'corrections.json'), this.log);
         if (this.fixes.count) this.log.info('corrections: ' + this.fixes.count + (this.fixes.count === 1 ? ' road' : ' roads'));
         this.drive = { key: '', minute: 0, n: 0 };   // the drive log's last line and its lines this minute
@@ -117,7 +118,7 @@ class Engine {
         if (on) {
             this.log.info('on: matching');
             try {
-                this.pack = LimitPack.open(PACK);
+                this.pack = LimitPack.open(this.packFile);
                 this.matcher = new Matcher(this.pack, { defaults: this.defaults(), fixes: this.fixes });
                 this.cams = new Cameras(this.pack.cameras);
                 if (this.demoOn) this.demo = new DemoDrive(this.pack, { way: this.settings.get('demoWay'), speed: this.settings.get('demoSpeed') });
@@ -213,7 +214,7 @@ class Engine {
         if (!list.length) return;
         const { limitOf } = require('./matcher'), { merc, groundScale } = require('./limitpack');
         let pack = this.pack, opened = false;
-        try { if (!pack) { pack = LimitPack.open(PACK); opened = true; } } catch (e) { pack = null; }
+        try { if (!pack) { pack = LimitPack.open(this.packFile); opened = true; } } catch (e) { pack = null; }
         const d = this.defaults(), lim = (L) => (L.limit || 0) + (L.inferred ? 'd' : '');
         list.forEach((r) => {
             let map = '-', ow = '-';
