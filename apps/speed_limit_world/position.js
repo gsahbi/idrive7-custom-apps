@@ -213,10 +213,12 @@ class Position {
 }
 
 /**
- * The PC's demo drive (the emulator and preview set "demo" on; a car never has it): up and down the Tbilisi Bypass
- * Road (OSM way 20647951, 90 km/h) at 70-100 km/h, so the page and the sign can be seen working without a car.
+ * The PC's demo drive (the emulator and preview set "demo" on; a car never has it): up and down King Fahad Bin Abdul
+ * Aziz Road (OSM way 420052583, 120 km/h) at 70-100 km/h, so the page and the sign can be seen working without a car.
  * opts.way, opts.speed (the preview's --set demoWay=... demoSpeed=...): another way, a steady speed.
  */
+const DEMO_WAY = 420052583;      // King Fahad Bin Abdul Aziz Road, Kuwait (the shipped map's)
+
 class DemoDrive {
     constructor(pack, opts) {
         const o = opts || {}, way = Number(o.way) || 0;
@@ -224,7 +226,7 @@ class DemoDrive {
         this.pts = [];
         if (!pack) return;
         const ids = [];
-        for (let i = 0; i < pack.count; i++) if (pack.piece(i).way === (way || 20647951)) ids.push(i);
+        for (let i = 0; i < pack.count; i++) if (pack.piece(i).way === (way || DEMO_WAY)) ids.push(i);
         pack.chain(ids).forEach((i) => {
             const p = pack.points(i);
             for (let k = this.pts.length ? 2 : 0; k < p.length; k += 2) this.pts.push([p[k], p[k + 1]]);

@@ -38,12 +38,12 @@ const subs = (iface) => ((hu.subs || {})[iface] || []).length;
 const V2 = 'de.bmw.infotainment.vehicle.Vehicle2', VC = 'de.bmw.infrastructure.VehicleCondition', NAV = 'de.bmw.infotainment.navigation.positioning.Positioning';
 const power = (name) => hu.feed(VC, 'VehicleCondition', { statusConditionVehicle: name });
 const speed = (kmh) => hu.feed(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: Math.round(kmh / 0.015625) });
-// Tbilisi Bypass Road (OSM way 20647951, 90 km/h), driving north-west along it
-let lat = 41.782626, lon = 44.961565;
+// King Fahad Bin Abdul Aziz Road (OSM way 420052583, 120 km/h), driving south along it
+let lat = 29.23914, lon = 48.04995;
 const position = (moveM) => {
-    lat += moveM * Math.cos(308 * Math.PI / 180) / 111320;
-    lon += moveM * Math.sin(308 * Math.PI / 180) / (111320 * Math.cos(lat * Math.PI / 180));
-    hu.feed(NAV, 'currentLocation', { coordinatesValid: true, latitude: lat, longitude: lon, heading: 308, status: 'ON_ROAD' });
+    lat += moveM * Math.cos(166 * Math.PI / 180) / 111320;
+    lon += moveM * Math.sin(166 * Math.PI / 180) / (111320 * Math.cos(lat * Math.PI / 180));
+    hu.feed(NAV, 'currentLocation', { coordinatesValid: true, latitude: lat, longitude: lon, heading: 166, status: 'ON_ROAD' });
 };
 
 // (moving: the position follows the speed; else it stays put, so the drive keeps to the stretch of road it is on)

@@ -33,8 +33,9 @@ jobs:
       - run: node kit/tools/test_copilot_signals.js
       - run: node kit/tools/test_copilot_engines.js
       - run: node kit/tools/test_copilot_cancel.js
-      # Speed Limit: the road matching on the committed Georgia pack, and its cluster-render side against a fake service
+      # Speed Limit: the road matching on the committed Kuwait pack, its country profile, and its cluster-render side against a fake service
       - run: node kit/tools/test_speed_limit.js
+      - run: node kit/tools/test_speed_limit_profile.js
       - run: node kit/tools/test_speed_limit_outputs.js
       - run: node kit/tools/test_zh.js
       - run: node kit/renderd/test/test_gate_apps.js
@@ -59,6 +60,7 @@ jobs:
       - run: node kit/tools/test_copilot_engines.js
       - run: node kit/tools/test_copilot_cancel.js
       - run: node kit/tools/test_speed_limit.js
+      - run: node kit/tools/test_speed_limit_profile.js
       - run: node kit/tools/test_speed_limit_outputs.js
       - run: python3 kit/tools/test_pack_sli.py
       # its PC tools: the OpenStreetMap review list, the monthly map's comparison and version bump

@@ -1,7 +1,7 @@
 name: "Speed Limit: wrong limit or a problem"
 description: Send the app's QR log (photos) for a wrong speed limit, a missed road or anything else in Speed Limit.
 title: "Speed Limit: "
-labels: ["speed_limit"]
+labels: ["speed_limit_world"]
 body:
   - type: markdown
     attributes:
@@ -17,7 +17,7 @@ body:
     attributes:
       label: What was wrong
       description: Where (a road, a place, a link from openstreetmap.org), what the app showed, and the limit on the signs.
-      placeholder: "The loop from S4 onto the Tbilisi Bypass near Rustavi: the app showed 90, the signs say 50."
+      placeholder: "Fourth Ring Road eastbound near Salmiya: the app showed 80, the signs say 100."
     validations:
       required: true
   - type: textarea
@@ -31,5 +31,5 @@ body:
     id: version
     attributes:
       label: App version
-      description: In the MGU Store, or the top line of a code ("speed_limit 1.0.10").
+      description: In the MGU Store, or the top line of a code ("speed_limit_world 1.0.1").
       placeholder: "1.0.10"
