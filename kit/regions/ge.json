@@ -1,0 +1,12 @@
+{
+  "code": "ge",
+  "name": "Georgia",
+  "extract": {
+    "url": "https://download.geofabrik.de/europe/georgia/georgia-latest.osm.pbf",
+    "md5": "https://download.geofabrik.de/europe/georgia/georgia-latest.osm.pbf.md5"
+  },
+  "zones": { "urban": 60, "rural": 90, "motorway": 110, "living_street": 20, "walk": 20, "pedestrian": 20 },
+  "defaults": { "living": 20, "urban": 60, "rural": 90, "motorway": 110 },
+  "fixSteps": [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130],
+  "test": { "area": [41.64, 44.70, 41.82, 44.98] }
+}

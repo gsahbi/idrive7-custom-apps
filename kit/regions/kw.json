@@ -1,0 +1,12 @@
+{
+  "code": "kw",
+  "name": "Kuwait",
+  "extract": {
+    "url": "https://download.openstreetmap.fr/extracts/asia/kuwait.osm.pbf",
+    "md5": "https://download.openstreetmap.fr/extracts/asia/kuwait.osm.pbf.md5"
+  },
+  "zones": { "urban": 45, "rural": 80, "motorway": 120, "living_street": 20, "walk": 20, "pedestrian": 20 },
+  "defaults": { "living": 20, "urban": 45, "rural": 80, "motorway": 120, "trunk": 80, "primary": 80 },
+  "fixSteps": [20, 30, 45, 60, 80, 100, 120],
+  "test": { "area": [29.20, 47.85, 29.42, 48.10] }
+}
