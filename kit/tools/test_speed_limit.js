@@ -2,12 +2,12 @@
 /**
  * test_speed_limit.js - the Speed Limit app's road matching, replayed on the PC (no car, no SDK).
  *
- *   node kit/tools/test_speed_limit.js [pack] [--drives N] [--seed S] [--area tbilisi|georgia] [--verbose]
+ *   node kit/tools/test_speed_limit.js [pack] [--drives N] [--seed S] [--area kuwait-city|kuwait] [--verbose]
  *
  * Drives made from the pack itself: a chain of ways joined end to end (a turn at each junction), driven at a
  * speed for the road with GPS noise (4 m), heading noise (5 degrees), 1 Hz fixes and now and then a fix lost. Each
  * fix goes through matcher.js and is checked against the way and limit really driven. Then a few fixed places in
- * Tbilisi are printed, and the time an update takes (the car's Atom is slower than a PC: the budget is 5 ms there).
+ * Kuwait are printed, and the time an update takes (the car's Atom is slower than a PC: the budget is 5 ms there).
  * Exit code 1 when the matching falls under the thresholds below.
  */
 const path = require('path');
@@ -24,7 +24,7 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const file = args[0] && !args[0].startsWith('--') ? args[0] : path.join(ROOT, 'apps', 'speed_limit_world', 'kw.pack');
 const DRIVES = Number(opt('--drives', 60));
 let seed = Number(opt('--seed', 7));
-const AREA = opt('--area', 'tbilisi');
+const AREA = opt('--area', 'kuwait-city');
 const VERBOSE = args.indexOf('--verbose') >= 0;
 const JTRACE = args.indexOf('--junctions') >= 0;     // print the matches around the first junctions
 
@@ -55,8 +55,10 @@ function geom(way) {
     }
     return pts;
 }
-const AREAS = { tbilisi: [41.64, 44.70, 41.82, 44.98], georgia: [41.0, 40.0, 43.6, 46.8] };
-const box = AREAS[AREA] || AREAS.tbilisi;
+// the country profile's test area (kit/regions/kw.json), and the whole map
+const PROFILE = JSON.parse(require('fs').readFileSync(path.join(ROOT, 'kit', 'regions', 'kw.json'), 'utf8'));
+const AREAS = { 'kuwait-city': PROFILE.test.area, kuwait: pack.meta.bbox };
+const box = AREAS[AREA] || AREAS['kuwait-city'];
 const [bx0, by0] = merc(box[0], box[1]), [bx1, by1] = merc(box[2], box[3]);
 const inBox = (x, y) => x >= bx0 && x <= bx1 && y >= by0 && y <= by1;
 const pool = [];
@@ -196,27 +198,29 @@ const b = run('GPS 10 m, heading 15 deg', 10, 15, 0.08);
 if (b.okWay < 0.85 || b.okLim < 0.85) failures.push('10 m drives: right road ' + (b.okWay * 100).toFixed(1) + ' %, limit ' + (b.okLim * 100).toFixed(1) + ' % (want 85 %)');
 if (Math.max(a.p99, b.p99) > 5) failures.push('update 99 % ' + Math.max(a.p99, b.p99).toFixed(2) + ' ms (want under 5)');
 
-/* ---------- real places in Tbilisi (OSM 2026-11-19: a node pair's middle on each way, its heading) ---------- */
+/* ---------- real places in Kuwait (OSM 2026-12-05, kit/tools/pick_test_places.py: a node pair's middle on each way, its heading) ---------- */
 // [name, way, lat, lon, heading, maxspeed tag (null: untagged)]
 const PLACES = [
-    ['Akaki Tsereteli Ave (south-bound)', 75266716, 41.736162, 44.782364, 156, 40],
-    ['Akaki Tsereteli Ave, north-bound carriageway', 125953058, 41.752369, 44.778427, 343, 30],
-    ['Alexander Kazbegi Ave', 28400283, 41.726559, 44.768936, 51, 50],
-    ['Ilia Chavchavadze Ave (two-way)', 28046188, 41.707745, 44.738088, 55, 50],
-    ['Ilia Chavchavadze Ave (two-way), the other way', 28046188, 41.707745, 44.738088, 235, 50],
-    ['Kakheti Highway, trunk east-bound', 20819000, 41.684264, 44.886358, 79, 80],
-    ['Kakheti Highway, side road west-bound', 25624407, 41.684366, 44.884377, 267, 60],
-    ['Kakheti Highway near Vaziani', 20822972, 41.692287, 44.977751, 94, 90],
-    ['Pekini Ave, north-bound', 80633186, 41.727771, 44.768241, 352, 50],
-    ['Pekini Ave, south-bound', 28345040, 41.730544, 44.767571, 173, 40],
-    ['Rustavi Highway, north-west-bound', 172912875, 41.666549, 44.867079, 302, 80],
-    ['Rustavi Highway, east-bound', 787369886, 41.661112, 44.883924, 109, 70],
-    ['Tbilisi Bypass Road', 20647951, 41.782626, 44.961565, 308, 90],
-    ['Tbilisi Bypass Road, the other way', 20647951, 41.782626, 44.961565, 128, 90],
-    ['Vakhtang Gorgasali St', 25626175, 41.687581, 44.819719, 317, 70],
-    ['Vazha-Pshavela Ave', 97543762, 41.725194, 44.742635, 262, 60],
-    ['Ksani St (no limit tagged)', 74196390, 41.768256, 44.786754, 124, null],
-    ['Rustavi Highway south (no limit tagged)', 754475328, 41.641505, 44.913747, 161, null],
+    ['King Fahad Bin Abdul Aziz Road (motorway)', 420052583, 29.23914, 48.04995, 166, 120],
+    ['King Faisal Motorway (motorway)', 24826468, 29.270368, 47.987279, 353, 120],
+    ['Jahra Road (motorway, no limit tagged)', 516213086, 29.355271, 47.961251, 209, null],
+    ['Airport Road (trunk)', 89681654, 29.307557, 47.962791, 351, 80],
+    ['Jamal Abdul Nasser Street (trunk)', 696723941, 29.316617, 47.865947, 115, 100],
+    ['Hussain Bin Ali Al-Roomi Road (trunk, no limit tagged)', 447573685, 29.307215, 47.893436, 107, null],
+    ['Arabian Gulf Street (primary)', 47329516, 29.348577, 48.036278, 123, 80],
+    ['Al-Taawon Street (primary)', 89623173, 29.282624, 48.087432, 350, 80],
+    ['Sheikh Zayed Bin Sultan Al Nahyan Road (primary, no limit tagged)', 90602656, 29.296377, 47.871707, 264, null],
+    ['Al Masjid Al Aqssa Street (secondary)', 89663065, 29.308661, 48.082051, 98, 80],
+    ['Ardon Street (secondary)', 108285746, 29.289513, 47.952941, 267, 60],
+    ['Barrak Salem Alhaifi Street (secondary, no limit tagged)', 123453437, 29.289462, 47.889752, 265, null],
+    ['Road 55 (tertiary)', 90072506, 29.267503, 48.07487, 76, 45],
+    ['Ibrahim Bin Adham Street (tertiary)', 110842265, 29.270771, 47.980191, 161, 45],
+    ['Street 200 (tertiary, no limit tagged)', 925960297, 29.247531, 47.933288, 311, null],
+    ['Abdulrazzak Ahmad Alanjari Street (two-way)', 105681948, 29.313094, 47.990337, 85, 45],
+    ['Abdulrazzak Ahmad Alanjari Street (two-way), the other way', 105681948, 29.313094, 47.990337, 265, 45],
+    ['Yousif Bin Homoud Street (residential)', 135710423, 29.34546, 48.092023, 65, 60],
+    ['Street 1 Lane 3 (residential)', 110610313, 29.310295, 47.996526, 340, 45],
+    ['Street 20 (residential, no limit tagged)', 112548023, 29.229377, 48.070081, 92, null],
 ];
 console.log('\nplaces (driven up to them: fixes 30 and 15 m before and at the place, 5 m off the road):');
 let placesOk = 0;
@@ -276,7 +280,7 @@ function approach(dirDeg, offsetM) {
     for (let s = -500; s <= 50; s += 7) {
         const x = C.x[ci] + sx * s / gs + ox, y = C.y[ci] + sy * s / gs + oy;
         const r = cams.update({ x, y }, dirDeg, 0);
-        seen.push({ s, dist: r ? r.dist : null });
+        seen.push({ s, dist: r ? r.dist : null, cam: r ? cams.cur : -1 });
     }
     return seen;
 }
@@ -289,13 +293,14 @@ else {
     let ok = first && warnAt <= 400 && warnAt > 380 && after === 0 && down;
     console.log('  ' + (ok ? 'ok   ' : 'FAIL ') + 'driving the way it checks (' + d + ' deg): warned from ' + warnAt + ' m, counting down, gone once passed');
     if (!ok) failures.push('camera: not warned as it should be ahead');
+    // (Kuwait's cameras come in pairs, one per carriageway: the other way may warn of its twin, never of this one)
     const b = approach((d + 180) % 360, 0);
-    ok = b.every((p) => p.dist === null);
-    console.log('  ' + (ok ? 'ok   ' : 'FAIL ') + 'driving the other way: no warning');
+    ok = b.every((p) => p.cam !== ci);
+    console.log('  ' + (ok ? 'ok   ' : 'FAIL ') + 'driving the other way: no warning of it');
     if (!ok) failures.push('camera: warned for the other direction');
     const c = approach(d, 50);
-    ok = c.every((p) => p.dist === null);
-    console.log('  ' + (ok ? 'ok   ' : 'FAIL ') + 'a road 50 m beside it: no warning');
+    ok = c.every((p) => p.cam !== ci);
+    console.log('  ' + (ok ? 'ok   ' : 'FAIL ') + 'a road 50 m beside it: no warning of it');
     if (!ok) failures.push('camera: warned for a road beside it');
     const steps = ['430', '380', '120', '96', '4'].map((m) => camText(Number(m))).join(', ');
     ok = steps === '450 m, 400 m, 100 m, 100 m, 0 m';
@@ -303,18 +308,18 @@ else {
     if (!ok) failures.push('camera: distance steps ' + steps);
 }
 
-/* ---------- the driver's corrections: the S4 -> Tbilisi Bypass loop near Rustavi (its own way, no limit tagged) ---------- */
-console.log('\ncorrections (the S4 / Tbilisi Bypass loop near Rustavi):');
+/* ---------- the driver's corrections: an untagged motorway ramp west of Kuwait City (its own way) ---------- */
+console.log('\ncorrections (a motorway ramp near 29.199, 47.285, no limit tagged):');
 function okIf(ok, text) { console.log('  ' + (ok ? 'ok   ' : 'FAIL ') + text); if (!ok) failures.push('corrections: ' + text); }
-const LOOP = 59594305, S4N = 426110697, AFTER = 120781228;
+const LOOP = 112460407, S4N = 1192972702, AFTER = 1192972701;     // the ramp, the motorway before it, the road after
 if (!ways.has(LOOP) || !ways.has(S4N) || !ways.has(AFTER)) okIf(false, 'the loop and its roads are in the pack');
 else {
-    // S4 north-bound to the loop's start, the loop, the bypass after it: 2 fixes a second at 40 km/h
+    // the motorway to the ramp's start, the ramp, the road after it: 2 fixes a second at 40 km/h
     function driveLoop(m) {
         const line = [];
         const s4 = geom(S4N), loop = geom(LOOP), after = geom(AFTER);
         const start = loop[0], gs = groundScale(start[1]);
-        // the last 300 m of S4 before the loop leaves it (the S4 points nearest the loop's start, and before them)
+        // the last 300 m of the motorway before the ramp leaves it (its points nearest the ramp's start, and before them)
         let k = 0;
         s4.forEach((p, i) => { if (Math.hypot(p[0] - start[0], p[1] - start[1]) < Math.hypot(s4[k][0] - start[0], s4[k][1] - start[1])) k = i; });
         let back = k, run = 0;
@@ -339,22 +344,22 @@ else {
     const loopPlain = on(plain, LOOP);
     // (once OpenStreetMap tags the loop - the point of sending corrections back - its own limit is shown instead)
     const loopTagged = loopPlain.length > 0 && !loopPlain[0].inferred;
-    okIf(loopPlain.length > 20 && (loopTagged ? loopPlain.every((r) => r.limit === loopPlain[0].limit) : loopPlain.every((r) => r.inferred && r.limit !== 110)),
+    okIf(loopPlain.length > 20 && (loopTagged ? loopPlain.every((r) => r.limit === loopPlain[0].limit) : loopPlain.every((r) => r.inferred && r.limit !== PROFILE.defaults.motorway)),
         loopTagged ? 'the loop is tagged in OpenStreetMap now: its ' + loopPlain[0].limit + ' km/h all round'
-            : 'untagged ramp: the settlement / rural default, not the motorway\'s 110 (' + (loopPlain[0] || {}).limit + ')');
+            : 'untagged ramp: the settlement / rural default, not the motorway\'s ' + PROFILE.defaults.motorway + ' (' + (loopPlain[0] || {}).limit + ')');
     const FIX = loopTagged && loopPlain[0].limit === 50 ? 40 : 50;     // a correction that differs from the map
     const tmp = path.join(require('os').tmpdir(), 'sl_fixes_' + process.pid + '.json');
     try { require('fs').unlinkSync(tmp); } catch (e) { /* none */ }
     const fx = new Fixes(tmp, null);
-    fx.set(LOOP, FIX, FIX, { lat: 41.58993, lon: 44.94827 });
+    fx.set(LOOP, FIX, FIX, { lat: 29.19933, lon: 47.28535 });
     const fixed = driveLoop(new Matcher(pack, { fixes: fx }));
     const loopFixed = on(fixed, LOOP), s4f = on(fixed, S4N), afterF = on(fixed, AFTER);
     okIf(loopFixed.length > 20 && loopFixed.every((r) => r.limit === FIX && r.corrected && !r.inferred), 'corrected to ' + FIX + ': ' + FIX + ' all round the loop');
     okIf(s4f.length > 5 && s4f.every((r) => r.limit === on(plain, S4N)[0].limit && !r.corrected) && afterF.length && afterF.every((r) => r.limit === on(plain, AFTER)[0].limit && !r.corrected),
-        'S4 before it and the bypass after it keep the map\'s ' + (s4f[0] || {}).limit + ' / ' + (afterF[0] || {}).limit);
+        'the motorway before it and the road after it keep the map\'s ' + (s4f[0] || {}).limit + ' / ' + (afterF[0] || {}).limit);
     const again = new Fixes(tmp, null);
     okIf(again.count === 1 && again.get(LOOP).f === FIX, 'kept in the file: read back after a restart');
-    // a correction the map has caught up with goes by itself: S4 "corrected" to the limit it already has
+    // a correction the map has caught up with goes by itself: the motorway "corrected" to the limit it already has
     const s4lim = on(plain, S4N)[0].limit;
     again.set(S4N, s4lim, s4lim, null);
     driveLoop(new Matcher(pack, { fixes: again }));
