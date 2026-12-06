@@ -27,5 +27,38 @@ check(throws(() => Pr.findPack(d), /several maps: ge\.pack, kw\.pack/), 'two: "s
 fs.readdirSync(d).forEach((f) => fs.unlinkSync(path.join(d, f))); fs.rmdirSync(d);
 check(/^kw\.pack$/.test(path.basename(Pr.findPack(APP))), 'the app ships kw.pack');
 
+console.log('defaults by road class:');
+const { limitOf } = require(path.join(APP, 'matcher'));
+const { F } = require(path.join(APP, 'limitpack'));
+const KW = { living: 20, urban: 45, rural: 80, motorway: 120, trunk: 80, primary: 80 };
+const GE = { living: 20, urban: 60, rural: 90, motorway: 110 };
+const pc = (cls, flags) => ({ cls, flags, limF: 0, limB: 0, src: 0 });
+check(limitOf(pc(1, F.URBAN), 1, KW).limit === 80, 'untagged trunk in a settlement: 80');
+check(limitOf(pc(1, F.URBAN), 1, KW).inferred === true, 'still a default (grey ring)');
+check(limitOf(pc(1, F.URBAN | F.LINK), 1, KW).limit === 45, 'a trunk ramp: the settlement default');
+check(limitOf(pc(2, 0), 1, KW).limit === 80, 'untagged primary outside: 80');
+check(limitOf(pc(2, F.URBAN | F.LINK), 1, KW).limit === 45, 'a primary link: the settlement default');
+check(limitOf(pc(1, F.URBAN), 1, GE).limit === 60, 'no trunk default (Georgia): the settlement one');
+check(limitOf(pc(3, F.URBAN), 1, KW).limit === 45, 'secondary: the settlement default');
+check(limitOf(pc(0, F.URBAN), 1, KW).limit === 120, 'motorway: 120');
+check(limitOf({ cls: 1, flags: F.URBAN, limF: 100, limB: 100, src: 1 | 4 }, 1, KW).limit === 100, 'a tagged trunk keeps its limit');
+
+console.log('defaults: the driver, then the map, then the code:');
+const META_KW = { profile: { code: 'kw', defaults: KW, fixSteps: [20, 30, 45, 60, 80, 100, 120] } };
+const none = () => undefined;
+const d1 = Pr.defaults(META_KW, none);
+check(d1.urban === 45 && d1.rural === 80 && d1.motorway === 120 && d1.living === 20 && d1.trunk === 80 && d1.primary === 80, 'from the map: Kuwait');
+const d2 = Pr.defaults(META_KW, (k) => (k === 'defUrban' ? 60 : undefined));
+check(d2.urban === 60 && d2.rural === 80, 'a driver setting wins');
+const d3 = Pr.defaults({}, none);
+check(d3.urban === 60 && d3.rural === 90 && d3.motorway === 110 && d3.living === 20 && d3.trunk === undefined, 'a map without a profile: the old (Georgia) values');
+const d4 = Pr.defaults(null, (k) => (k === 'defRural' ? '0' : undefined));
+check(d4.rural === 90, 'a setting of 0 or junk: ignored');
+
+console.log('the "Correct its limit" steps:');
+check(JSON.stringify(Pr.fixSteps(META_KW)) === '[0,20,30,45,60,80,100,120]', 'Kuwait: Use the map, then the profile steps');
+check(JSON.stringify(Pr.fixSteps({})) === '[0,20,30,40,50,60,70,80,90,100,110,120,130]', 'no profile: the old list');
+check(Pr.fixSteps(META_KW).indexOf(50) === -1 && Math.max(0, Pr.fixSteps(META_KW).indexOf(50)) === 0, 'an old 50 correction shows as "Use the map" (row 0)');
+
 if (failures.length) { console.log('\nFAIL:\n  ' + failures.join('\n  ')); process.exit(1); }
 console.log('\nok');

@@ -29,7 +29,7 @@ const { Cameras, camText } = require('./cameras');
 const { Outputs, TARGETS } = require('./outputs');
 const { Fixes } = require('./fixes');
 const { unmerc } = require('./limitpack');
-const { findPack } = require('./profile');
+const Profile = require('./profile');
 
 const APP_ID = 'speed_limit_world';
 const TICK_MS = 500;            // driving: twice a second
@@ -50,7 +50,7 @@ class Engine {
         this.meta = null;               // the map's META (its date, for the page), read once
         this.packError = '';
         this.packFile = '';
-        try { this.packFile = findPack(__dirname); const p = LimitPack.open(this.packFile); this.meta = p.meta; this.log.info('map: ' + p.describe()); p.close(); } catch (e) { this.packError = String(e.message || e); this.log.error('map: ' + this.packError); }
+        try { this.packFile = Profile.findPack(__dirname); const p = LimitPack.open(this.packFile); this.meta = p.meta; this.log.info('map: ' + p.describe()); p.close(); } catch (e) { this.packError = String(e.message || e); this.log.error('map: ' + this.packError); }
         this.fixes = new Fixes(path.join(bg.dataDir || '.', 'corrections.json'), this.log);
         if (this.fixes.count) this.log.info('corrections: ' + this.fixes.count + (this.fixes.count === 1 ? ' road' : ' roads'));
         this.drive = { key: '', minute: 0, n: 0 };   // the drive log's last line and its lines this minute
@@ -79,10 +79,11 @@ class Engine {
         });
     }
 
-    defaults() {
-        const s = this.settings, n = (k, d) => Number(s.get(k)) || d;
-        return { living: n('defLiving', 20), urban: n('defUrban', 60), rural: n('defRural', 90), motorway: n('defMotorway', 110) };
-    }
+    /** Untagged roads' defaults: the driver's setting, then the map's country profile (kit/regions), then the code's. */
+    defaults() { return Profile.defaults(this.meta, (k) => this.settings.get(k)); }
+
+    /** "Correct its limit" choices: 0 (Use the map), then the country's km/h steps. */
+    fixSteps() { return Profile.fixSteps(this.meta); }
 
     async start() {
         // the power state: the one subscription kept while idle
@@ -282,7 +283,7 @@ async function background(bg) {
  * Cluster (on the phone map, Maps on cluster's): Cluster sign, Size (a slider), Position with Move left / right / up /
  * down and Default position.
  * HUD: HUD sign, Keep HUD sign over BMW's pop-ups, Size, Position, the moves and Default position.
- * This road: what the map says of the road the car is on, Correct its limit (Use the map, 20 ... 130 km/h), how many
+ * This road: what the map says of the road the car is on, Correct its limit (Use the map, the country's steps), how many
  * corrections there are, Undo the last one, Clear all (pressed twice).
  * Drive log: Keep a drive log (on), Show the log as QR codes (the SL_QR screen: Previous, Next, Size).
  * A section's controls are greyed while Show on leaves its display out. Map: the data's date and licence. Info rows
@@ -291,7 +292,6 @@ const SHOW = ['cluster', 'hud', 'both', 'off'];
 const OVER = ['0', '5', '10', '15', '20'];
 const NOLIMIT = ['nothing', 'dashes'];
 const CAMS = ['warn', 'off'];
-const FIXV = [0, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130];
 // the slider's sizes (positions 0..10) and the move step on each target
 const SIZES = {
     hud: [64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144],
@@ -402,7 +402,7 @@ mgu.run({
             once('map', mapText(engine), () => ui.text('SL_MAP', mapText(engine)));
             // this road and its correction
             const rd = engine.road(), fx = rd ? engine.fixes.get(rd.way) : null;
-            const cur = fx ? (rd.dir < 0 ? fx.b : fx.f) || fx.f || fx.b : 0, fi = Math.max(0, FIXV.indexOf(cur));
+            const cur = fx ? (rd.dir < 0 ? fx.b : fx.f) || fx.f || fx.b : 0, fi = Math.max(0, engine.fixSteps().indexOf(cur));
             once('road', roadText(engine), () => ui.text('SL_ROAD', roadText(engine)));
             once('fix', fi, () => ui.selected('SL_FIX', fi));
             once('en:fix', !!rd, () => ui.enabled('SL_FIX', !!rd));
@@ -425,7 +425,7 @@ mgu.run({
         ui.onClick('SL_HUD_KEEP', () => { if (on(placeOf('hud'))) s.set('hudKeep', !s.get('hudKeep')); });
         // a correction of the road the car is on; off a road the drop-down goes back to what it showed
         ui.onClick('SL_FIX', (ev) => {
-            const v = FIXV[ev.row];
+            const v = engine.fixSteps()[ev.row];
             if (v == null || !engine.correct(v)) delete done.fix; else done.fix = ev.row;
             render();
         });
