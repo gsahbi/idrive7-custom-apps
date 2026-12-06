@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "apps": {
-    "path": "apps/*",
+    "path": "apps/speed_limit_world",
     "manifest": "app.json",
     "icon": "icon.png",
     "mguHmi": ["ID7"],

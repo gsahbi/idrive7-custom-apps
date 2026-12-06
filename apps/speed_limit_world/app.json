@@ -1,10 +1,10 @@
 {
-  "id": "speed_limit",
+  "id": "speed_limit_world",
   "title": "Speed Limit",
-  "description": "The speed limit of the road you're on, on the cluster's map and the head-up display, from an offline OpenStreetMap map of Georgia. Read-only.",
-  "version": "1.0.13",
+  "description": "The speed limit of the road you're on, on the cluster's map and the head-up display, from an offline OpenStreetMap map of Kuwait. Read-only.",
+  "version": "1.0.0",
   "vendor": "custom",
-  "loggingId": "OASL",
+  "loggingId": "OASW",
   "iconGlyph": "60",
   "autostart": true,
   "credits": false,
@@ -106,16 +106,11 @@
             "Use the map",
             "20 km/h",
             "30 km/h",
-            "40 km/h",
-            "50 km/h",
+            "45 km/h",
             "60 km/h",
-            "70 km/h",
             "80 km/h",
-            "90 km/h",
             "100 km/h",
-            "110 km/h",
-            "120 km/h",
-            "130 km/h"
+            "120 km/h"
           ]
         ],
         [
@@ -474,10 +469,11 @@
       "label": "Default in a settlement",
       "type": "number",
       "unit": "km/h",
-      "default": 60,
+      "default": 45,
       "markDefault": true,
       "steps": [
         40,
+        45,
         50,
         60,
         70,
@@ -490,7 +486,7 @@
       "label": "Default outside settlements",
       "type": "number",
       "unit": "km/h",
-      "default": 90,
+      "default": 80,
       "markDefault": true,
       "steps": [
         70,
@@ -506,7 +502,7 @@
       "label": "Default on motorways",
       "type": "number",
       "unit": "km/h",
-      "default": 110,
+      "default": 120,
       "markDefault": true,
       "steps": [
         90,

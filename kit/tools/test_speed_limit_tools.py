@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 import qrlog_decode as Q      # noqa: E402  (loads no QR reader: photos only)
 import sli_diff               # noqa: E402
 import bump_version           # noqa: E402
+import apply_profile          # noqa: E402
 
 fails = []
 
@@ -70,7 +71,7 @@ try:
     check(rc == 0 and '(3)' in out and out.count('**way 59594305**') == 1, '--osm: corrections.json and a decoded log together, each road once')
 
     # ---- the map comparison: the committed map against itself, and against one with a limit changed
-    pack = os.path.join(ROOT, 'apps', 'speed_limit', 'georgia.pack')
+    pack = os.path.join(ROOT, 'apps', 'speed_limit_world', 'kw.pack')
     same = sli_diff.diff(sli_diff.read(pack), sli_diff.read(pack))
     check(not same['changed'], 'sli_diff: the same map: no change')
     old = sli_diff.read(pack)
@@ -85,15 +86,43 @@ try:
         sli_diff.main([pack, pack, '--github-output', go])
     check('changed=false' in open(go, encoding='utf-8').read(), 'sli_diff: GitHub output written')
 
+    # ---- the profile written into app.json (apply_profile.py), on a copy; and the committed one agrees with the map
+    APPJ = os.path.join(ROOT, 'apps', 'speed_limit_world', 'app.json')
+    KWJ = os.path.join(ROOT, 'kit', 'regions', 'kw.json')
+    tj = os.path.join(d, 'app.json')
+    shutil.copy(APPJ, tj)
+    apply_profile.apply(KWJ, tj)
+    spec = json.load(open(tj, encoding='utf-8'))
+    items = {it[1]: it for it in spec['screens'][0]['items']}
+    sets = {x['key']: x for x in spec['settings']}
+    check(items['SL_FIX'][3] == ['Use the map', '20 km/h', '30 km/h', '45 km/h', '60 km/h', '80 km/h', '100 km/h', '120 km/h'],
+          'apply_profile: Correct its limit = the Kuwait steps')
+    check(all(sets[k]['default'] == v and v in sets[k]['steps'] for k, v in
+              (('defUrban', 45), ('defRural', 80), ('defMotorway', 120), ('defLiving', 20))), 'apply_profile: def* defaults in their steps')
+    check(sets['defUrban']['steps'] == sorted(sets['defUrban']['steps']), 'apply_profile: steps stay in order')
+    check('map of Kuwait' in spec['description'], 'apply_profile: the description names Kuwait')
+    once = open(tj, 'rb').read()
+    apply_profile.apply(KWJ, tj)
+    check(open(tj, 'rb').read() == once, 'apply_profile: a second run changes nothing')
+    meta = sli_diff.read(os.path.join(ROOT, 'apps', 'speed_limit_world', 'kw.pack'))[0]
+    live = {it[1]: it for it in json.load(open(APPJ, encoding='utf-8'))['screens'][0]['items']}
+    check(live['SL_FIX'][3][1:] == ['%d km/h' % v for v in meta['profile']['fixSteps']], 'committed app.json steps = the map\'s profile')
+
+    # ---- the monthly job writes the profile into app.json and checks labels against the map before it publishes
+    wf = open(os.path.join(ROOT, '.github', 'workflows', 'speed_limit_map.yml'), encoding='utf-8').read()
+    i_apply, i_tools, i_bump = wf.find('apply_profile.py'), wf.find('test_speed_limit_tools.py'), wf.find('bump_version.py')
+    check(0 < i_apply < i_bump and 0 < i_tools < i_bump and i_apply < i_tools,
+          'monthly job: apply_profile.py, then the label/steps check, before the version bump')
+
     # ---- the version bump, on a copy
-    os.makedirs(os.path.join(d, 'apps', 'speed_limit'))
-    shutil.copy(os.path.join(ROOT, 'apps', 'speed_limit', 'app.json'), os.path.join(d, 'apps', 'speed_limit', 'app.json'))
+    os.makedirs(os.path.join(d, 'apps', 'speed_limit_world'))
+    shutil.copy(os.path.join(ROOT, 'apps', 'speed_limit_world', 'app.json'), os.path.join(d, 'apps', 'speed_limit_world', 'app.json'))
     shutil.copy(os.path.join(ROOT, 'README.md'), os.path.join(d, 'README.md'))
-    v0 = json.load(open(os.path.join(d, 'apps', 'speed_limit', 'app.json'), encoding='utf-8'))['version']
-    v1 = bump_version.bump('speed_limit', d)
+    v0 = json.load(open(os.path.join(d, 'apps', 'speed_limit_world', 'app.json'), encoding='utf-8'))['version']
+    v1 = bump_version.bump('speed_limit_world', d)
     want = '.'.join(v0.split('.')[:-1] + [str(int(v0.split('.')[-1]) + 1)])
     readme = open(os.path.join(d, 'README.md'), encoding='utf-8').read()
-    check(v1 == want and json.load(open(os.path.join(d, 'apps', 'speed_limit', 'app.json'), encoding='utf-8'))['version'] == want
+    check(v1 == want and json.load(open(os.path.join(d, 'apps', 'speed_limit_world', 'app.json'), encoding='utf-8'))['version'] == want
           and '| [Speed Limit](#speed-limit) | %s |' % want in readme, 'bump_version: %s -> %s in app.json and the README table' % (v0, v1))
 finally:
     shutil.rmtree(d, ignore_errors=True)

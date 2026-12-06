@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""pack_sli.py - compile an OpenStreetMap extract into a speed-limit pack for apps/speed_limit (no map, no names).
+"""pack_sli.py - compile an OpenStreetMap extract into a speed-limit pack for apps/speed_limit_world (no map, no names).
 
-    python3 kit/tools/pack_sli.py reference/osm/georgia-latest.osm.pbf -o apps/speed_limit/georgia.slp
+    python3 kit/tools/pack_sli.py kuwait.osm.pbf -o apps/speed_limit_world/kw.pack --profile kit/regions/kw.json
 
 Only what the app needs to tell the limit of the road the car is on: drivable roads as short pieces (their shape,
 class, flags, the limit each way) and a grid to find the pieces near a position. The PBF reader is osm_nav's
@@ -11,7 +11,7 @@ Layout (little endian; sections 4-byte aligned):
 
   0   'SLIP'  u16 version (1)  u16 sections  u32 meta length  u32 0
   16  sections x { char[4] id, u32 offset, u32 length }
-  META  JSON: region, source, built, bbox (degrees), grid { cell, col0, row0, cols, rows } (Web Mercator metres),
+  META  JSON: region, profile { code, name, defaults, fixSteps } (the country's, kit/regions), source, built, bbox (degrees), grid { cell, col0, row0, cols, rows } (Web Mercator metres),
         counts, attribution
   PIEC  u32 n, n x 24 bytes:
           i32 x0, i32 y0      first point, Web Mercator decimetres
@@ -22,7 +22,7 @@ Layout (little endian; sections 4-byte aligned):
           u8  flags           1 oneway, 2 tunnel, 4 link (ramp), 8 roundabout, 16 urban (inside a settlement, by
                               landuse and places), 32 bridge (car parks and driveways are left out)
           u8  limF, u8 limB   km/h along / against the piece's direction (0: none tagged)
-          u8  src             bits 0-1 forward, 2-3 backward: 0 untagged, 1 a number, 2 a zone ("GE:urban"),
+          u8  src             bits 0-1 forward, 2-3 backward: 0 untagged, 1 a number, 2 a zone ("KW:urban"),
                               3 signs that change (signals, variable)
           u8  0
           u32 way             OSM way id
@@ -348,8 +348,30 @@ def road_class(t):
     return ROAD[hw]
 
 
-def parse_limit(v):
-    """(km/h, source) of a maxspeed value; (0, SRC_NONE) if it says nothing usable."""
+def load_profile(path):
+    """A country profile (kit/regions/<code>.json): zones, defaults and correction steps, checked."""
+    with open(path, encoding='utf-8') as f:
+        pr = json.load(f)
+    ok_kmh = lambda v: isinstance(v, int) and not isinstance(v, bool) and 5 <= v <= 250
+    for key in ('code', 'name', 'zones', 'defaults', 'fixSteps'):
+        if key not in pr:
+            raise SystemExit('%s: no "%s"' % (path, key))
+    for grp in ('zones', 'defaults'):
+        for k, v in pr[grp].items():
+            if not ok_kmh(v):
+                raise SystemExit('%s: %s.%s is %r, not km/h 5..250' % (path, grp, k, v))
+    for k in ('living', 'urban', 'rural', 'motorway'):
+        if k not in pr['defaults']:
+            raise SystemExit('%s: no defaults.%s' % (path, k))
+    st = pr['fixSteps']
+    if not st or not all(ok_kmh(v) for v in st) or st != sorted(set(st)):
+        raise SystemExit('%s: fixSteps must be km/h 5..250, rising, each once' % path)
+    return pr
+
+
+def parse_limit(v, zones=None):
+    """(km/h, source) of a maxspeed value; (0, SRC_NONE) if it says nothing usable. zones: the profile's."""
+    zones = ZONES if zones is None else zones
     if not v:
         return 0, SRC_NONE
     v = v.split(';')[0].strip()
@@ -358,11 +380,11 @@ def parse_limit(v):
         return 0, SRC_VAR
     if ':' in lv:
         zone = lv.split(':', 1)[1].strip()
-        if zone in ZONES:
-            return ZONES[zone], SRC_ZONE
+        if zone in zones:
+            return zones[zone], SRC_ZONE
         return 0, SRC_NONE
-    if lv in ZONES:
-        return ZONES[lv], SRC_ZONE
+    if lv in zones:
+        return zones[lv], SRC_ZONE
     num = ''
     for ch in lv:
         if ch.isdigit():
@@ -379,17 +401,17 @@ def parse_limit(v):
     return s, SRC_NUM
 
 
-def limits(t):
+def limits(t, zones=None):
     """(limF, srcF, limB, srcB) along and against the way's own direction."""
-    base = parse_limit(t.get('maxspeed'))
+    base = parse_limit(t.get('maxspeed'), zones)
     if base[1] == SRC_NONE:
         for k in ('maxspeed:type', 'source:maxspeed', 'zone:maxspeed'):
-            z = parse_limit(t.get(k))
+            z = parse_limit(t.get(k), zones)
             if z[1] == SRC_ZONE:
                 base = z
                 break
-    f = parse_limit(t.get('maxspeed:forward'))
-    b = parse_limit(t.get('maxspeed:backward'))
+    f = parse_limit(t.get('maxspeed:forward'), zones)
+    b = parse_limit(t.get('maxspeed:backward'), zones)
     if f[1] == SRC_NONE:
         f = base
     if b[1] == SRC_NONE:
@@ -573,7 +595,7 @@ def densify(pts):
     return out
 
 
-def compile_pack(roads, rings, places, coords, log):
+def compile_pack(roads, rings, places, coords, log, zones=None):
     t0 = time.time()
     geo = []
     xmin = ymin = float('inf')
@@ -599,7 +621,7 @@ def compile_pack(roads, rings, places, coords, log):
              'km_rural_untagged': 0.0, 'by_class_km': [0.0] * 9, 'by_class_tagged_km': [0.0] * 9}
     for wid, pts, t, cls in geo:
         ow, rb = oneway_of(t, cls)
-        lf, sf, lb, sb = limits(t)
+        lf, sf, lb, sb = limits(t, zones)
         if ow == -1:
             pts = pts[::-1]
             lf, sf, lb, sb = lb, sb, lf, sf
@@ -743,16 +765,19 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('pbf')
     ap.add_argument('-o', '--out', required=True)
-    ap.add_argument('--region', default='Georgia')
+    ap.add_argument('--profile', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'regions', 'ge.json'),
+                    help='the country profile (kit/regions/<code>.json); default Georgia')
     a = ap.parse_args(argv)
+    prof = load_profile(a.profile)
     log = lambda s: print(s, flush=True)
     t0 = time.time()
     log('reading ' + a.pbf)
     ts = header_timestamp(a.pbf)
     roads, rings, places, coords, cameras = read(a.pbf, log)
-    pieces, cells, grid, bbox, stats = compile_pack(roads, rings, places, coords, log)
+    pieces, cells, grid, bbox, stats = compile_pack(roads, rings, places, coords, log, prof['zones'])
     data_date = time.strftime('%Y-%m-%d', time.gmtime(ts)) if ts else None
-    write(a.out, pieces, cells, grid, bbox, {'region': a.region, 'source': os.path.basename(a.pbf),
+    profile = {'code': prof['code'], 'name': prof['name'], 'defaults': prof['defaults'], 'fixSteps': prof['fixSteps']}
+    write(a.out, pieces, cells, grid, bbox, {'region': prof['name'], 'profile': profile, 'source': os.path.basename(a.pbf),
                                               'data': data_date, 'built': time.strftime('%Y-%m-%d')}, cameras)
     km = stats['km'] or 1
     log('%s: %.1f MB, %d pieces, %.0f km of road (%.0f s)' % (a.out, os.path.getsize(a.out) / 1e6, len(pieces), km,

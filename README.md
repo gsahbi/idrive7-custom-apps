@@ -1,4 +1,13 @@
-# iDrive 7 custom apps
+# iDrive 7 custom apps: Speed Limit for Kuwait
+
+> [!NOTE]
+> **This fork** of [hexlay/idrive7-custom-apps](https://github.com/hexlay/idrive7-custom-apps) publishes **only
+> Speed Limit**, with an offline OpenStreetMap map of **Kuwait** and Kuwait's default limits. Its country comes from a
+> profile (`kit/regions/kw.json`), so other countries can follow. In the car: **MGU Store > Sources > Add source**,
+> enter `gsahbi/idrive7-custom-apps` and install **Speed Limit** (`speed_limit_world`; it installs beside upstream's
+> Speed Limit, never over it). Spotify and M-Copilot stay in the tree as upstream has them but are not offered here:
+> install them from `hexlay/idrive7-custom-apps`.
+
 
 Three apps for BMW iDrive 7 head units (MGU), installed through the [MGU Store](https://github.com/robertnisipeanu/mgu-store). They run on the app runtime and GPU renderer from [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps).
 
@@ -6,11 +15,11 @@ Three apps for BMW iDrive 7 head units (MGU), installed through the [MGU Store](
 | :--- | :---: | :---: | :--- |
 | [Spotify](#spotify) | 2.0.0 | Yes | Nothing |
 | [M-Copilot](#m-copilot) | 2.0.0 | Yes | Driving signals, service list, fault memory (read-only) |
-| [Speed Limit](#speed-limit) | 1.0.13 | No | Position, speed and power state (read-only) |
+| [Speed Limit](#speed-limit) | 1.0.0 | No | Position, speed and power state (read-only) |
 
 ## Install
 
-1. In the car, open **MGU Store > Sources > Add source** and enter `hexlay/idrive7-custom-apps`.
+1. In the car, open **MGU Store > Sources > Add source** and enter `gsahbi/idrive7-custom-apps` (Speed Limit) or `hexlay/idrive7-custom-apps` (upstream: all three apps).
 2. For Spotify and M-Copilot, add `cauliflowermossgrape/idrive7-apps` as a source too, and install the renderer (`idrive7-renderd`) and the controller gate (`mgu-inputgate`) from it. Most cars that run these apps already have them. Speed Limit needs neither.
 3. Install the apps. New versions show up in the store.
 
@@ -64,8 +73,8 @@ The screenshots are from the browser emulator with its sample B58.
 ![Speed Limit](docs/screenshots/speed_limit.png)
 
 > [!NOTE]
-> **Georgia only.** The app ships with an offline OpenStreetMap map of Georgia and Georgia's default limits.
-> Tested in the car (G15, HU_MGU_01 030_016_002) and it works.
+> **Kuwait.** This fork's app ships with an offline OpenStreetMap map of Kuwait and Kuwait's default limits.
+> Upstream tested the app in the car in Georgia (G15, HU_MGU_01 030_016_002); the Kuwait map is new and being tested.
 
 > [!CAUTION]
 > ### The limits come from OpenStreetMap and some are wrong or out of date. Always follow the signs on the road.
@@ -76,15 +85,18 @@ No internet, no BMW map, and nothing is sent to the car: it only reads the car's
 - **Page** laid out like Maps on cluster's: Show on (Cluster, HUD, both, Off), red sign over the limit (+5 to +20
   km/h), what to show when there's no limit (nothing or ---), speed cameras, and size and position for each sign.
 - **Speed cameras:** a camera ahead on your road within 400 m adds a pill with the distance to the sign.
-- **Roads without a limit** show Georgia's legal default with a grey ring: 60 in a settlement, 90 outside, 110 on
-  motorways (not their ramps), 20 in living streets.
-- **Correct a wrong limit in the car:** on the road, pick its real limit under **This road > Correct its limit**. It
+- **Roads without a limit** show Kuwait's default with a grey ring: 45 in a settlement, 80 outside, 120 on
+  motorways (not their ramps), 80 on trunk roads and primary roads (ring roads and expressways, not their ramps), 20
+  in living streets. About 19 % of Kuwait's road length has its limit in OpenStreetMap (motorways, trunk and primary
+  roads about two thirds; residential streets about 1 %), so expect the grey ring often. The 80 on trunk and
+  primary roads is this fork's choice (their most common signed limit), not a legal default.
+- **Correct a wrong limit in the car:** on the road, pick its real limit (20, 30, 45, 60, 80, 100, 120) under **This road > Correct its limit**. It
   covers that OpenStreetMap road (both directions, unless the map gives them different limits) and nothing past it,
   is kept by app updates and new maps, and goes by itself once OpenStreetMap has the same limit. **Undo** and
   **Clear all** are there too.
 - **Report a problem without SSH:** the drive log (on by default) notes each road and limit change with its place.
   **Show the log as QR codes** puts it on screen, with your corrections: photograph the codes and attach them to a
-  [Speed Limit issue](https://github.com/hexlay/idrive7-custom-apps/issues/new?template=speed_limit.yml).
+  [Speed Limit issue](https://github.com/gsahbi/idrive7-custom-apps/issues/new?template=speed_limit.yml).
 - **A fresh map every month:** OpenStreetMap is read again on the 2nd of each month; when a road, limit or camera
   changed, a new version comes to the MGU Store. Corrections sent in are fixed in OpenStreetMap by a person (never
   from the car), reach every car with the next map, and the car's own correction then goes by itself.
@@ -109,8 +121,8 @@ No internet, no BMW map, and nothing is sent to the car: it only reads the car's
 | ![Speed Limit on the HUD](docs/screenshots/speed_limit_hud.png) | ![Speed Limit on the cluster](docs/screenshots/speed_limit_cluster.png) |
 
 Screenshots are from the emulator; the HUD and cluster pictures are the layers the app sends, not photos. Map data © OpenStreetMap
-contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (`apps/speed_limit/georgia.pack`, from
-Geofabrik's Georgia extract).
+contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (`apps/speed_limit_world/kw.pack`, from
+openstreetmap.fr's Kuwait extract).
 
 ## Phone pages
 
@@ -137,14 +149,17 @@ If the store shows **Online** but an app doesn't, look at the `uplink:` line nea
 - `python3 kit/tools/build.py <app_id>` builds `dist/<app_id>@<version>.mgu`. It needs `oap-sdk`, extracted from your own head unit with `kit/tools/extract_sdk.js`.
 - `node kit/tools/emu.js <app_id>` runs an app in the browser emulator. Add `--car b58` or `--car n63` for a sample car.
 - The tests are in `kit/tools/test_*.js` and run in CI on Node 8.9.4 and 8.16.2, the versions on the head units.
-- Speed Limit's map: `python3 kit/tools/pack_sli.py georgia-latest.osm.pbf -o apps/speed_limit/georgia.pack` (a
-  Geofabrik extract, `https://download.geofabrik.de/europe/georgia/georgia-latest.osm.pbf`; about a minute).
-  `node kit/tools/test_speed_limit.js` replays drives through Tbilisi on it; after a build,
+- Speed Limit's map: `python3 kit/tools/pack_sli.py kuwait.osm.pbf -o apps/speed_limit_world/kw.pack --profile
+  kit/regions/kw.json` (openstreetmap.fr's extract, `https://download.openstreetmap.fr/extracts/asia/kuwait.osm.pbf`;
+  about ten seconds). A country is a profile in `kit/regions/` (its extract, zone limits, defaults and the correction
+  steps): the map carries it to the app, and `python3 kit/tools/apply_profile.py kit/regions/kw.json
+  apps/speed_limit_world/app.json` writes its fixed parts into `app.json`. `node kit/tools/test_speed_limit.js`
+  replays drives through Kuwait City on it (real places from `kit/tools/pick_test_places.py`); after a build,
   `node kit/tools/test_speed_limit_power.js` checks its wake-ups from start-up to parked. Wrong limits are fixed in
   OpenStreetMap and come in with the next map, never by editing the pack.
 - The monthly map: `.github/workflows/speed_limit_map.yml` (also **Actions > Speed Limit map > Run workflow**)
   builds it again, compares it (`kit/tools/sli_diff.py old.pack new.pack`), tests it and pushes a new version
-  (`kit/tools/bump_version.py speed_limit`) only when a road, limit or camera changed.
+  (`kit/tools/bump_version.py speed_limit_world`) only when a road, limit or camera changed.
 - Speed Limit's QR log: `pip install zxing-cpp pillow`, then `python3 kit/tools/qrlog_decode.py photos/` prints the
   log from the photos (the format of idrive7-apps' QR log). With `--osm` it prints the drivers' corrections as roads
   to check and fix in OpenStreetMap, with links to each road and the editor and the tag to set; it also takes a

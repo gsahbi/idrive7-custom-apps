@@ -2,7 +2,7 @@
 /**
  * outputs.js - the sign on the head-up display and on the instrument cluster, through cluster-render. Node 8.
  *
- *   const out = new Outputs('speed_limit', log, settings).start();
+ *   const out = new Outputs('speed_limit_world', log, settings).start();
  *   out.update({ limit, inferred, over } | { limit: null, unknown: true } | null, now);   out.tick(now);   out.stop()
  *
  * Setting "show": cluster | hud | both | off (as Maps on cluster's Show on).

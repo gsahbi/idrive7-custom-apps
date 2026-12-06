@@ -2,7 +2,7 @@
 /**
  * matcher.js - which road the car is on, and its speed limit. Node 8.
  *
- *   const m = new Matcher(pack, { defaults: { living: 20, urban: 60, rural: 90, motorway: 110 }, fixes });
+ *   const m = new Matcher(pack, { defaults: { living: 20, urban: 45, rural: 80, motorway: 120, trunk: 80, primary: 80 }, fixes });
  *   m.update({ x, y, heading, speed }, now)  -> result (below); fix null when there is no position
  *
  * Each update looks at the road pieces within `radius` ground metres (25 by default) and keeps those the car can be
@@ -47,6 +47,8 @@ function limitOf(P, dir, defaults) {
     let def;
     if (P.cls === 7) def = d.living;
     else if (P.cls === 0 && !(P.flags & F.LINK)) def = d.motorway;     // (its ramps: the settlement / rural one)
+    else if (P.cls === 1 && !(P.flags & F.LINK) && d.trunk) def = d.trunk;           // a country's own (kit/regions)
+    else if (P.cls === 2 && !(P.flags & F.LINK) && d.primary) def = d.primary;
     else if (P.flags & F.URBAN) def = d.urban;
     else def = d.rural;
     return { limit: def || null, inferred: true, variable: src === SRC.VAR, src };

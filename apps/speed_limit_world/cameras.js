@@ -11,7 +11,7 @@
  * car has passed it (or it has fallen well off the car's line: a turn). Without a heading (standing still before the
  * first metres) the camera warned about stays.
  *
- * Cost: a box test per camera (Georgia has about 260), then a few multiplications for those within RANGE.
+ * Cost: a box test per camera (Kuwait has about 70), then a few multiplications for those within RANGE.
  */
 const { groundScale } = require('./limitpack');
 

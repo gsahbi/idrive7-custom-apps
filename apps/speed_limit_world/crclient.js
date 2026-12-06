@@ -12,7 +12,7 @@
  * Message framing (both ways): u32 length (little-endian: the bytes after it) | u8 type | body.
  *   J (0x4A) a flat JSON object; F (0x46) u32 ref, u64 frame id, u16 rect count (0: the whole image), pixels.
  *
- *   const cr = new ClusterRender('speed_limit', log).start();
+ *   const cr = new ClusterRender('speed_limit_world', log).start();
  *   cr.on('ready', (hello) => ...)            hello.targets: "map:1088x480,panel:1920x720,hud:800x480" (iDrive 7)
  *   cr.on('layer', ({ ref, state, reason }))   shown, waiting, suspended, stalled, hidden, error
  *   cr.on('target', ({ target, state, holder, disabled }))

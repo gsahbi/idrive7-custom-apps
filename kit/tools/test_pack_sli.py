@@ -67,6 +67,30 @@ check(P.road_class({'highway': 'residential', 'access': 'private'}), -1, 'no pri
 check(P.road_class({'highway': 'service', 'access': 'private', 'motor_vehicle': 'destination'}), 8, 'private but open to cars going there')
 check(P.road_class({'highway': 'pedestrian'}), -1, 'no pedestrian areas')
 
+# country profiles (kit/regions)
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+KWP = P.load_profile(os.path.join(ROOT, 'kit', 'regions', 'kw.json'))
+KW = KWP['zones']
+check(P.parse_limit('KW:urban', KW), (45, P.SRC_ZONE), 'KW:urban zone')
+check(P.parse_limit('KW:rural', KW), (80, P.SRC_ZONE), 'KW:rural zone')
+check(P.parse_limit('KW:motorway', KW), (120, P.SRC_ZONE), 'KW:motorway zone')
+check(P.parse_limit('45', KW), (45, P.SRC_NUM), 'a number is a number in any country')
+check(P.limits({'maxspeed:type': 'KW:urban'}, KW), (45, P.SRC_ZONE, 45, P.SRC_ZONE), 'zone from maxspeed:type')
+check(KWP['defaults'], {'living': 20, 'urban': 45, 'rural': 80, 'motorway': 120, 'trunk': 80, 'primary': 80}, 'kw.json defaults')
+check(KWP['fixSteps'], [20, 30, 45, 60, 80, 100, 120], 'kw.json fix steps')
+GE = P.load_profile(os.path.join(ROOT, 'kit', 'regions', 'ge.json'))
+check(GE['zones'], P.ZONES, 'ge.json zones = the old ZONES')
+check(GE['defaults'], {'living': 20, 'urban': 60, 'rural': 90, 'motorway': 110}, 'ge.json defaults = the old ones')
+check(GE['fixSteps'], list(range(20, 140, 10)), 'ge.json fix steps = the old list')
+import tempfile, json as _json
+for bad, what in ((dict(KWP, fixSteps=[30, 20]), 'unsorted fix steps'), (dict(KWP, defaults=dict(KWP['defaults'], urban=0)), 'a default of 0')):
+    fd, tmp = tempfile.mkstemp(suffix='.json'); os.write(fd, _json.dumps(bad).encode()); os.close(fd)
+    try:
+        P.load_profile(tmp); check(False, True, 'refused: ' + what)
+    except SystemExit:
+        check(True, True, 'refused: ' + what)
+    os.remove(tmp)
+
 print()
 if fails:
     print('%d failed' % fails)
