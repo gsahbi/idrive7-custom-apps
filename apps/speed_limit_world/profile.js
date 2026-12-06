@@ -4,7 +4,7 @@
  * kit/tools/pack_sli.py): which map file the app opens. Node 8.
  *
  *   const file = findPack(__dirname);     // the one *.pack beside the app
- *   defaults(meta, (k) => settings.get(k))   // { living, urban, rural, motorway[, trunk, primary] } km/h
+ *   defaults(meta, (k) => settings.get(k), (k) => app.json default of k)   // { living, urban, rural, motorway[, trunk, primary] }
  *   fixSteps(meta)                           // [0 (Use the map), km/h ...] for "Correct its limit"
  */
 const fs = require('fs');
@@ -20,25 +20,29 @@ function findPack(dir) {
 
 // a map built before profiles (Georgia's, upstream): its values
 const OLD_DEFAULTS = { living: 20, urban: 60, rural: 90, motorway: 110 };
-const OLD_STEPS = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130];
 const SETTING = { living: 'defLiving', urban: 'defUrban', rural: 'defRural', motorway: 'defMotorway' };
 
 function profileOf(meta) { return (meta && meta.profile) || {}; }
 
-/** The defaults for untagged roads: the driver's def* setting, then the map's profile, then the old values.
- *  trunk / primary come from the profile only (no setting). */
-function defaults(meta, get) {
+/** The defaults for untagged roads: the driver's def* setting when changed, then the map's profile, then the
+ *  setting's own value (app.json's default), then the old values. The car seeds every setting from app.json, so a
+ *  value equal to app.json's default (schemaDefault(key)) counts as not changed. trunk / primary come from the
+ *  profile only (no setting). */
+function defaults(meta, get, schemaDefault) {
     const pd = profileOf(meta).defaults || {}, out = {};
     Object.keys(SETTING).forEach((k) => {
-        const v = Number(get(SETTING[k]));
-        out[k] = v > 0 ? v : (pd[k] || OLD_DEFAULTS[k]);
+        const v = Number(get(SETTING[k])), sd = schemaDefault ? Number(schemaDefault(SETTING[k])) : NaN;
+        const changed = v > 0 && v !== sd;
+        out[k] = changed ? v : (pd[k] || (v > 0 ? v : OLD_DEFAULTS[k]));
     });
     if (pd.trunk) out.trunk = pd.trunk;
     if (pd.primary) out.primary = pd.primary;
     return out;
 }
 
-/** "Correct its limit" choices: 0 (Use the map), then the profile's km/h steps. */
-function fixSteps(meta) { return [0].concat(profileOf(meta).fixSteps || OLD_STEPS); }
+/** "Correct its limit" choices: 0 (Use the map), then the profile's km/h steps. A map without a profile gets [0]
+ *  only: app.json's labels were written from a profile (apply_profile.py), so a guessed list could store a limit
+ *  other than the one the driver picked. */
+function fixSteps(meta) { const st = profileOf(meta).fixSteps; return st ? [0].concat(st) : [0]; }
 
 module.exports = { findPack, defaults, fixSteps, OLD_DEFAULTS };

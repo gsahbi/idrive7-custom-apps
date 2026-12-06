@@ -340,7 +340,7 @@ else {
         return out;
     }
     const on = (rs, way) => rs.filter((r) => r.way === way);
-    const plain = driveLoop(new Matcher(pack, {}));
+    const plain = driveLoop(new Matcher(pack, { defaults: PROFILE.defaults }));     // as in the car: Kuwait's
     const loopPlain = on(plain, LOOP);
     // (once OpenStreetMap tags the loop - the point of sending corrections back - its own limit is shown instead)
     const loopTagged = loopPlain.length > 0 && !loopPlain[0].inferred;
@@ -352,7 +352,7 @@ else {
     try { require('fs').unlinkSync(tmp); } catch (e) { /* none */ }
     const fx = new Fixes(tmp, null);
     fx.set(LOOP, FIX, FIX, { lat: 29.19933, lon: 47.28535 });
-    const fixed = driveLoop(new Matcher(pack, { fixes: fx }));
+    const fixed = driveLoop(new Matcher(pack, { defaults: PROFILE.defaults, fixes: fx }));
     const loopFixed = on(fixed, LOOP), s4f = on(fixed, S4N), afterF = on(fixed, AFTER);
     okIf(loopFixed.length > 20 && loopFixed.every((r) => r.limit === FIX && r.corrected && !r.inferred), 'corrected to ' + FIX + ': ' + FIX + ' all round the loop');
     okIf(s4f.length > 5 && s4f.every((r) => r.limit === on(plain, S4N)[0].limit && !r.corrected) && afterF.length && afterF.every((r) => r.limit === on(plain, AFTER)[0].limit && !r.corrected),
@@ -362,7 +362,7 @@ else {
     // a correction the map has caught up with goes by itself: the motorway "corrected" to the limit it already has
     const s4lim = on(plain, S4N)[0].limit;
     again.set(S4N, s4lim, s4lim, null);
-    driveLoop(new Matcher(pack, { fixes: again }));
+    driveLoop(new Matcher(pack, { defaults: PROFILE.defaults, fixes: again }));
     okIf(!again.get(S4N) && again.get(LOOP), 'one the map tags the same way removes itself (the loop\'s stays)');
     again.set(S4N, 70, 70, null);
     okIf(again.undo() && !again.get(S4N) && again.count === 1, 'undo: the last one goes');

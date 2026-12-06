@@ -55,9 +55,18 @@ check(d3.urban === 60 && d3.rural === 90 && d3.motorway === 110 && d3.living ===
 const d4 = Pr.defaults(null, (k) => (k === 'defRural' ? '0' : undefined));
 check(d4.rural === 90, 'a setting of 0 or junk: ignored');
 
+console.log('defaults as in the car (every def* setting seeded from app.json):');
+const SCHEMA = { defLiving: 20, defUrban: 45, defRural: 80, defMotorway: 120 };
+const carGet = (over) => (k) => (k in over ? over[k] : SCHEMA[k]);
+const schemaDefault = (k) => SCHEMA[k];
+const META_60 = { profile: { code: 'kw', defaults: Object.assign({}, KW, { urban: 60 }), fixSteps: [20, 30, 45, 60, 80, 100, 120] } };
+check(Pr.defaults(META_60, carGet({}), schemaDefault).urban === 60, 'an unchanged setting: the map\'s profile (urban 60 from a rebuilt map)');
+check(Pr.defaults(META_60, carGet({ defUrban: 30 }), schemaDefault).urban === 30, 'a changed setting: the driver\'s');
+check(Pr.defaults({}, carGet({}), schemaDefault).urban === 45, 'no profile, unchanged setting: app.json\'s');
+
 console.log('the "Correct its limit" steps:');
 check(JSON.stringify(Pr.fixSteps(META_KW)) === '[0,20,30,45,60,80,100,120]', 'Kuwait: Use the map, then the profile steps');
-check(JSON.stringify(Pr.fixSteps({})) === '[0,20,30,40,50,60,70,80,90,100,110,120,130]', 'no profile: the old list');
+check(JSON.stringify(Pr.fixSteps({})) === '[0]', 'no profile: no corrections (the labels in app.json are another list\'s)');
 check(Pr.fixSteps(META_KW).indexOf(50) === -1 && Math.max(0, Pr.fixSteps(META_KW).indexOf(50)) === 0, 'an old 50 correction shows as "Use the map" (row 0)');
 
 if (failures.length) { console.log('\nFAIL:\n  ' + failures.join('\n  ')); process.exit(1); }

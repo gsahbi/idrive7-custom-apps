@@ -80,7 +80,10 @@ class Engine {
     }
 
     /** Untagged roads' defaults: the driver's setting, then the map's country profile (kit/regions), then the code's. */
-    defaults() { return Profile.defaults(this.meta, (k) => this.settings.get(k)); }
+    defaults() {
+        const s = this.settings, item = (k) => (typeof s.item === 'function' ? s.item(k) : null);
+        return Profile.defaults(this.meta, (k) => s.get(k), (k) => { const it = item(k); return it ? it.default : undefined; });
+    }
 
     /** "Correct its limit" choices: 0 (Use the map), then the country's km/h steps. */
     fixSteps() { return Profile.fixSteps(this.meta); }
@@ -405,7 +408,8 @@ mgu.run({
             const cur = fx ? (rd.dir < 0 ? fx.b : fx.f) || fx.f || fx.b : 0, fi = Math.max(0, engine.fixSteps().indexOf(cur));
             once('road', roadText(engine), () => ui.text('SL_ROAD', roadText(engine)));
             once('fix', fi, () => ui.selected('SL_FIX', fi));
-            once('en:fix', !!rd, () => ui.enabled('SL_FIX', !!rd));
+            const canFix = !!rd && engine.fixSteps().length > 1;
+            once('en:fix', canFix, () => ui.enabled('SL_FIX', canFix));
             const n = engine.fixes.count, armed = n > 0 && Date.now() - clearArmed < 6000;
             once('fixes', fixesText(engine), () => ui.text('SL_FIXES', fixesText(engine)));
             once('en:undo', n > 0, () => ui.enabled('SL_FIX_UNDO', n > 0));

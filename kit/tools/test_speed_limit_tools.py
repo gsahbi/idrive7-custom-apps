@@ -108,6 +108,12 @@ try:
     live = {it[1]: it for it in json.load(open(APPJ, encoding='utf-8'))['screens'][0]['items']}
     check(live['SL_FIX'][3][1:] == ['%d km/h' % v for v in meta['profile']['fixSteps']], 'committed app.json steps = the map\'s profile')
 
+    # ---- the monthly job writes the profile into app.json and checks labels against the map before it publishes
+    wf = open(os.path.join(ROOT, '.github', 'workflows', 'speed_limit_map.yml'), encoding='utf-8').read()
+    i_apply, i_tools, i_bump = wf.find('apply_profile.py'), wf.find('test_speed_limit_tools.py'), wf.find('bump_version.py')
+    check(0 < i_apply < i_bump and 0 < i_tools < i_bump and i_apply < i_tools,
+          'monthly job: apply_profile.py, then the label/steps check, before the version bump')
+
     # ---- the version bump, on a copy
     os.makedirs(os.path.join(d, 'apps', 'speed_limit_world'))
     shutil.copy(os.path.join(ROOT, 'apps', 'speed_limit_world', 'app.json'), os.path.join(d, 'apps', 'speed_limit_world', 'app.json'))

@@ -57,6 +57,10 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         run: |
           cp "$RUNNER_TEMP/osm/$PACK" "$APP/$PACK"
+          # the profile's fixed parts into app.json (its labels must be the map's steps), then the checks
+          python3 kit/tools/apply_profile.py "$PROFILE" "$APP/app.json"
+          python3 kit/tools/test_pack_sli.py
+          python3 kit/tools/test_speed_limit_tools.py
           node kit/tools/test_speed_limit.js
           node kit/tools/test_speed_limit_profile.js
           node kit/tools/test_speed_limit_outputs.js
